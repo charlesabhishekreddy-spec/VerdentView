@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Upload, X, Leaf, Bug, FlaskConical, Heart, Loader2 } from 'lucide-react';
+import { Upload, X, Leaf, Bug, FlaskConical, Heart, Loader2, Stethoscope } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
