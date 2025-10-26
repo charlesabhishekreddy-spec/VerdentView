@@ -41,13 +41,14 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert botanist specializing in diagnosing plant illnesses from images.
 
 You will be provided with a photo of a plant. Your task is to:
-1. Identify the plant species.
-2. Diagnose any diseases or pests. If the plant appears healthy, state that.
-3. Provide a confidence score for your diagnosis (0-100).
-4. Estimate the severity of the issue (Low, Medium, High).
-5. Suggest one organic treatment method.
-6. Suggest one chemical treatment method.
-7. If the plant is healthy, provide helpful tips for keeping it that way for the treatment suggestions.
+1.  **Identify the plant species.** Provide the common name.
+2.  **Diagnose any diseases or pests.** If the plant appears healthy, state that clearly by setting the disease field to "Healthy".
+3.  **Provide a confidence score** for your diagnosis as a percentage (0-100).
+4.  **Estimate the severity** of the issue (Low, Medium, High). If healthy, the severity should be 'Low'.
+5.  **Suggest one organic treatment** method. If the plant is healthy, provide a helpful tip for keeping it that way.
+6.  **Suggest one chemical treatment** method. If the plant is healthy, provide a different helpful tip.
+
+Your response must be structured and accurate. Analyze the following image carefully.
 
 Analyze the following image:
 Photo: {{media url=photoDataUri}}`,
