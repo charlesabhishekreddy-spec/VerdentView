@@ -1,3 +1,52 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "user-avatar",
+      "description": "Avatar for a user account.",
+      "imageUrl": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBmYWNlfGVufDB8fHx8MTc2MTQxMDcyNnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person face"
+    },
+    {
+      "id": "plant-1",
+      "description": "A healthy tomato plant.",
+      "imageUrl": "https://images.unsplash.com/photo-1552670070-cbecbd4f233c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8aGVhbHRoeSUyMHBsYW50fGVufDB8fHx8MTc2MTQxMjI1MHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "healthy plant"
+    },
+    {
+      "id": "plant-2",
+      "description": "A plant leaf with signs of a disease.",
+      "imageUrl": "https://images.unsplash.com/photo-1724301693358-090ac5f0be83?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxkaXNlYXNlZCUyMGxlYWZ8ZW58MHx8fHwxNzYxNTAwMDczfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "diseased leaf"
+    },
+    {
+      "id": "plant-3",
+      "description": "Close-up of a corn plant.",
+      "imageUrl": "https://images.unsplash.com/photo-1596415340783-e459d0757527?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxjb3JuJTIwcGxhbnR8ZW58MHx8fHwxNzYxNTAwMDc0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "corn plant"
+    },
+    {
+      "id": "plant-4",
+      "description": "A flowering strawberry plant.",
+      "imageUrl": "https://images.unsplash.com/photo-1588165171080-c89acfa5ee83?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzdHJhd2JlcnJ5JTIwcGxhbnR8ZW58MHx8fHwxNzYxNDg4MzcyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "strawberry plant"
+    },
+    {
+      "id": "recent-diagnosis-1",
+      "description": "A plant leaf with early blight.",
+      "imageUrl": "https://images.unsplash.com/photo-1749414417866-a76fd626a97e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxkaXNlYXNlZCUyMGxlYWZ8ZW58MHx8fHwxNzYxNTAwMDczfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "diseased leaf"
+    },
+    {
+      "id": "recent-diagnosis-2",
+      "description": "A healthy-looking plant leaf.",
+      "imageUrl": "https://images.unsplash.com/photo-1651427660796-1bc57aafa229?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxoZWFsdGh5JTIwbGVhZnxlbnwwfHx8fDE3NjE1MDAwNzN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "healthy leaf"
+    },
+    {
+      "id": "recent-diagnosis-3",
+      "description": "A plant leaf with powdery mildew.",
+      "imageUrl": "https://images.unsplash.com/photo-1620055494738-248ba57ed714?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwbGFudCUyMGRpc2Vhc2V8ZW58MHx8fHwxNzYxNDQ3MDYwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "plant disease"
+    }
+  ]
 }
