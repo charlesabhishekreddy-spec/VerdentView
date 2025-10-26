@@ -1,16 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Upload, X, Leaf, Bug, FlaskConical, Heart, Loader2, Stethoscope } from 'lucide-react';
+import { Upload, X, Leaf, Bug, FlaskConical, Heart, Loader2, Stethoscope, Camera, DiscAlbum } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 type DiagnosisResult = {
   plant: string;
@@ -26,8 +29,46 @@ export function DiagnoseForm() {
   const [preview, setPreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<DiagnosisResult | null>(null);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean>();
+  const [activeTab, setActiveTab] = useState('upload');
 
-  const plantImage = PlaceHolderImages.find((p) => p.id === 'plant-2');
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (activeTab === 'camera') {
+      const getCameraPermission = async () => {
+        try {
+          // ensure that we have permissions to use the camera
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          setHasCameraPermission(true);
+
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+          toast({
+            variant: 'destructive',
+            title: 'Camera Access Denied',
+            description: 'Please enable camera permissions in your browser settings to use this feature.',
+          });
+        }
+      };
+      getCameraPermission();
+
+      return () => {
+        // Stop camera stream when component unmounts or tab changes
+        if (videoRef.current && videoRef.current.srcObject) {
+          const stream = videoRef.current.srcObject as MediaStream;
+          stream.getTracks().forEach(track => track.stop());
+        }
+      }
+    }
+  }, [activeTab, toast]);
+
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -41,6 +82,29 @@ export function DiagnoseForm() {
       setResult(null);
     }
   };
+
+  const handleCapture = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      if (context) {
+        context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+        const dataUrl = canvas.toDataURL('image/png');
+        setPreview(dataUrl);
+
+        canvas.toBlob(blob => {
+          if (blob) {
+            setFile(new File([blob], 'capture.png', { type: 'image/png' }));
+          }
+        }, 'image/png');
+        setResult(null);
+      }
+    }
+  };
+
 
   const handleDiagnose = () => {
     if (!file) return;
@@ -75,35 +139,71 @@ export function DiagnoseForm() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="relative aspect-video w-full rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden">
-              {preview ? (
-                <>
-                  <Image src={preview} alt="Plant preview" fill className="object-cover" />
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    className="absolute top-2 right-2 z-10"
-                    onClick={handleRemoveImage}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </>
-              ) : (
-                <div className="text-center text-muted-foreground p-4">
-                  <Upload className="mx-auto h-12 w-12" />
-                  <p className="mt-2">Click to upload or drag and drop</p>
-                  <p className="text-xs">SVG, PNG, JPG or GIF (max. 800x400px)</p>
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+             <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="upload"><Upload className="mr-2 h-4 w-4"/>Upload</TabsTrigger>
+                <TabsTrigger value="camera"><Camera className="mr-2 h-4 w-4"/>Camera</TabsTrigger>
+              </TabsList>
+              <TabsContent value="upload">
+                <div className="relative mt-4 aspect-video w-full rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden">
+                {preview ? (
+                  <>
+                    <Image src={preview} alt="Plant preview" fill className="object-cover" />
+                  </>
+                ) : (
+                  <div className="text-center text-muted-foreground p-4">
+                    <Upload className="mx-auto h-12 w-12" />
+                    <p className="mt-2">Click to upload or drag and drop</p>
+                    <p className="text-xs">PNG, JPG or GIF</p>
+                  </div>
+                )}
+                 <Input
+                  id="picture"
+                  type="file"
+                  className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
+                  onChange={handleFileChange}
+                  accept="image/*"
+                />
+              </div>
+            </TabsContent>
+            <TabsContent value="camera">
+                <div className="relative mt-4 aspect-video w-full rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden">
+                    {preview && activeTab === 'camera' ? (
+                       <Image src={preview} alt="Plant preview" fill className="object-cover" />
+                    ) : (
+                       <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                    )}
                 </div>
-              )}
-               <Input
-                id="picture"
-                type="file"
-                className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
-                onChange={handleFileChange}
-                accept="image/*"
-              />
-            </div>
+                 {hasCameraPermission === false && activeTab === 'camera' && (
+                    <Alert variant="destructive" className="mt-4">
+                      <AlertTitle>Camera Access Required</AlertTitle>
+                      <AlertDescription>
+                        Please allow camera access in your browser to use this feature.
+                      </AlertDescription>
+                    </Alert>
+                )}
+                 <canvas ref={canvasRef} className="hidden" />
+            </TabsContent>
+          </Tabs>
+
+          <div className="space-y-4 mt-4">
+             {preview && (
+              <Button
+                variant="destructive"
+                className="w-full"
+                onClick={handleRemoveImage}
+              >
+                <X className="mr-2 h-4 w-4" />
+                Remove Image
+              </Button>
+            )}
+
+            {activeTab === 'camera' && hasCameraPermission && !preview && (
+              <Button onClick={handleCapture} className="w-full">
+                <DiscAlbum className="mr-2 h-4 w-4" />
+                Capture Photo
+              </Button>
+            )}
             
             <Button onClick={handleDiagnose} disabled={!file || isLoading} className="w-full">
               {isLoading ? (
