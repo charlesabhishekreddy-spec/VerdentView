@@ -7,28 +7,20 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Upload, X, Leaf, Bug, FlaskConical, Heart, Loader2, Stethoscope, Camera, DiscAlbum } from 'lucide-react';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { diagnosePlant, DiagnosePlantOutput } from '@/ai/flows/diagnose-plant';
 
-type DiagnosisResult = {
-  plant: string;
-  disease: string;
-  confidence: number;
-  severity: 'Low' | 'Medium' | 'High';
-  organicTreatment: string;
-  chemicalTreatment: string;
-};
 
 export function DiagnoseForm() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [result, setResult] = useState<DiagnosisResult | null>(null);
+  const [result, setResult] = useState<DiagnosePlantOutput | null>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean>();
   const [activeTab, setActiveTab] = useState('upload');
 
@@ -38,10 +30,11 @@ export function DiagnoseForm() {
 
   useEffect(() => {
     if (activeTab === 'camera') {
+      let stream: MediaStream | null = null;
       const getCameraPermission = async () => {
         try {
           // ensure that we have permissions to use the camera
-          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          stream = await navigator.mediaDevices.getUserMedia({ video: true });
           setHasCameraPermission(true);
 
           if (videoRef.current) {
@@ -61,8 +54,7 @@ export function DiagnoseForm() {
 
       return () => {
         // Stop camera stream when component unmounts or tab changes
-        if (videoRef.current && videoRef.current.srcObject) {
-          const stream = videoRef.current.srcObject as MediaStream;
+        if (stream) {
           stream.getTracks().forEach(track => track.stop());
         }
       }
@@ -106,28 +98,66 @@ export function DiagnoseForm() {
   };
 
 
-  const handleDiagnose = () => {
-    if (!file) return;
+  const handleDiagnose = async () => {
+    if (!preview) return;
     setIsLoading(true);
-    // Simulate AI diagnosis
-    setTimeout(() => {
-      setResult({
-        plant: 'Tomato',
-        disease: 'Early Blight',
-        confidence: 95.4,
-        severity: 'High',
-        organicTreatment: 'Apply a solution of baking soda and water. Remove and destroy affected leaves to prevent spread.',
-        chemicalTreatment: 'Use fungicides containing chlorothalonil or mancozeb. Follow label instructions carefully.',
+    setResult(null);
+    try {
+      const diagnosisResult = await diagnosePlant({ photoDataUri: preview });
+      setResult(diagnosisResult);
+    } catch (error) {
+      console.error("Error diagnosing plant:", error);
+      toast({
+        variant: "destructive",
+        title: "Diagnosis Failed",
+        description: "Something went wrong while analyzing the image. Please try again.",
       });
+    } finally {
       setIsLoading(false);
-    }, 2000);
+    }
   };
 
   const handleRemoveImage = () => {
     setFile(null);
     setPreview(null);
     setResult(null);
+    // If we were in camera mode and took a picture, we might want to restart the stream
+    if (activeTab === 'camera') {
+        const video = videoRef.current;
+        if(video && video.srcObject){
+             const stream = video.srcObject as MediaStream;
+             if(!stream.active){
+                 navigator.mediaDevices.getUserMedia({ video: true }).then(newStream => {
+                     if(videoRef.current) videoRef.current.srcObject = newStream;
+                 })
+             }
+        }
+    }
   };
+
+  const getSeverityBadgeClass = () => {
+    if (!result) return '';
+    if (result.disease === 'Healthy') return 'bg-green-600';
+    switch (result.severity) {
+      case 'Low':
+        return 'bg-yellow-500';
+      case 'Medium':
+        return 'bg-orange-500';
+      case 'High':
+        return 'bg-red-600';
+      default:
+        return 'bg-gray-500';
+    }
+  };
+  
+  const getConfidenceProgressClass = () => {
+    if (!result) return 'bg-gray-400';
+    const confidence = result.confidence;
+    if (confidence < 50) return 'bg-red-500';
+    if (confidence < 80) return 'bg-yellow-500';
+    return 'bg-green-500';
+  };
+
 
   return (
     <div className="grid gap-8 md:grid-cols-2">
@@ -167,7 +197,7 @@ export function DiagnoseForm() {
               </div>
             </TabsContent>
             <TabsContent value="camera">
-                <div className="relative mt-4 aspect-video w-full rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden">
+                <div className="relative mt-4 aspect-video w-full rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden bg-black">
                     {preview && activeTab === 'camera' ? (
                        <Image src={preview} alt="Plant preview" fill className="object-cover" />
                     ) : (
@@ -205,14 +235,17 @@ export function DiagnoseForm() {
               </Button>
             )}
             
-            <Button onClick={handleDiagnose} disabled={!file || isLoading} className="w-full">
+            <Button onClick={handleDiagnose} disabled={!preview || isLoading} className="w-full">
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Diagnosing...
                 </>
               ) : (
-                'Diagnose Plant'
+                <>
+                  <Stethoscope className="mr-2 h-4 w-4" />
+                  Diagnose Plant
+                </>
               )}
             </Button>
           </div>
@@ -239,20 +272,20 @@ export function DiagnoseForm() {
               </div>
               <div>
                 <Label>Detected Disease</Label>
-                <p className="font-semibold text-lg text-destructive">{result.disease}</p>
+                <p className={`font-semibold text-lg ${result.disease === 'Healthy' ? 'text-green-600' : 'text-destructive'}`}>{result.disease}</p>
               </div>
 
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-sm">
                   <Label>Confidence Score</Label>
-                  <span className="font-semibold">{result.confidence}%</span>
+                  <span className="font-semibold">{result.confidence.toFixed(1)}%</span>
                 </div>
-                <Progress value={result.confidence} />
+                <Progress value={result.confidence} className="h-2 [&>div]:bg-green-500" />
               </div>
 
               <div className="flex justify-between items-center">
                 <Label>Severity</Label>
-                <Badge variant="destructive">{result.severity}</Badge>
+                <Badge className={getSeverityBadgeClass()}>{result.severity}</Badge>
               </div>
               
               <Separator />
